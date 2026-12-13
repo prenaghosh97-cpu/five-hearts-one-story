@@ -59,6 +59,36 @@ button{border:1px solid #9b6d5d;background:#5b2435;color:#fff1dd;border-radius:3
 button.secondary{background:transparent;color:#6a3a3b}
 button:focus-visible,.envelope-card:focus-visible{outline:3px solid #d9b779;outline-offset:4px}
 @media(max-width:520px){main{padding:20px 14px 42px}.grid{grid-template-columns:1fr 1fr;gap:12px}.envelope-card{padding:14px 8px}.envelope{transform:scale(.82);transform-origin:center bottom;margin-bottom:0}.envelope-card h2{font-size:17px}.letter-text{font-size:15px}.actions button{padding:10px 13px}.share-panel{padding:22px 14px}.qr-copy{text-align:center;align-items:center}}
+
+/* Realistic envelope-opening sequence */
+.opening-scene{
+  width:min(420px,92vw);height:310px;display:flex;align-items:center;justify-content:center;
+  flex-direction:column;gap:18px;position:absolute;left:50%;top:50%;
+  transform:translate(-50%,-50%);z-index:3;opacity:1;transition:opacity .45s ease;
+}
+.opening-scene.leaving{opacity:0;pointer-events:none}
+.opening-caption{font:11px Arial,sans-serif;letter-spacing:.18em;text-transform:uppercase;color:#e7d2b5}
+.opening-envelope{width:270px;height:180px;position:relative;filter:drop-shadow(0 20px 24px #0008);perspective:900px}
+.opening-pocket{position:absolute;left:0;right:0;bottom:0;height:142px;border-radius:4px 4px 9px 9px;
+  background:linear-gradient(145deg,#f7e9d1,#d9bea0);overflow:hidden;z-index:3}
+.opening-pocket:before{content:"";position:absolute;inset:0;background:linear-gradient(35deg,transparent 49.5%,#e1c7a5 50%,transparent 50.7%),linear-gradient(-35deg,transparent 49.5%,#cfad89 50%,transparent 50.7%)}
+.opening-back-flap{position:absolute;left:0;top:36px;width:0;height:0;border-left:135px solid transparent;border-right:135px solid transparent;border-top:105px solid #b9916d;z-index:1}
+.opening-letter{position:absolute;left:18px;right:18px;bottom:12px;height:130px;background:linear-gradient(#fff9ec,#ead9bd);
+  border:1px solid #d5bd98;z-index:2;transform:translateY(0);transition:transform 1s cubic-bezier(.2,.75,.25,1);display:flex;align-items:center;justify-content:center;color:#8a604f;font-style:italic;font-size:19px}
+.opening-flap{position:absolute;left:0;top:36px;width:0;height:0;border-left:135px solid transparent;border-right:135px solid transparent;border-top:105px solid #c9a47f;
+  transform-origin:top center;transform:rotateX(0deg);transition:transform .75s cubic-bezier(.2,.7,.2,1);z-index:5}
+.opening-seal{position:absolute;left:50%;top:105px;transform:translateX(-50%);width:42px;height:42px;border-radius:50%;
+  display:grid;place-items:center;background:radial-gradient(circle at 35% 30%,#b66a70,#6f2638 70%);
+  border:1px solid #e0bd86;color:#f8e6c8;font-size:20px;z-index:6;box-shadow:0 3px 8px #45202b66;transition:opacity .3s,transform .3s}
+.modal.opening .opening-flap{transform:rotateX(180deg)}
+.modal.opening .opening-seal{opacity:0;transform:translate(-50%,-12px) scale(.7)}
+.modal.opening .opening-letter{transform:translateY(-105px)}
+.paper{display:none;opacity:0;transform:translateY(24px) scale(.985);transition:opacity .55s ease,transform .55s ease}
+.modal.paper-visible .opening-scene{display:none}
+.modal.paper-visible .paper{display:block}
+.modal.paper-visible .paper.revealed{opacity:1;transform:translateY(0) scale(1)}
+@media(max-width:520px){.opening-envelope{transform:scale(.88)}.opening-scene{height:280px}}
+
 </style>
 </head>
 <body>
@@ -86,6 +116,16 @@ button:focus-visible,.envelope-card:focus-visible{outline:3px solid #d9b779;outl
   <footer>MADE WITH LOVE · KEEP THESE WORDS CLOSE</footer>
 </main>
 <div class="modal" id="modal" role="dialog" aria-modal="true" aria-label="Opened letter">
+  <div class="opening-scene" aria-hidden="true">
+    <div class="opening-envelope">
+      <div class="opening-back-flap"></div>
+      <div class="opening-letter">A letter for you ♡</div>
+      <div class="opening-pocket"></div>
+      <div class="opening-flap"></div>
+      <div class="opening-seal">♥</div>
+    </div>
+    <div class="opening-caption">Opening a little piece of our story…</div>
+  </div>
   <article class="paper">
     <div class="paper-head">
       <div class="paper-kicker">A letter, just for you</div>
@@ -110,8 +150,12 @@ letters.forEach((l,i)=>{
  card.innerHTML=`<div class="envelope" aria-hidden="true"><div class="env-body"></div><div class="flap"></div><div class="seal">♥</div></div><div class="letter-num">LETTER 0${i+1}</div><h2>${l.title}</h2><div class="byline">From ${l.from}</div><div class="open-hint">Click to open</div>`;
  card.addEventListener('click',()=>openLetter(i));root.appendChild(card);
 });
+let openingTimer=null;
 function openLetter(i){
  current=i;const l=letters[i];
+ if(openingTimer)clearTimeout(openingTimer);
+ const paper=document.querySelector('.paper');
+ paper.classList.remove('revealed');
  document.getElementById('modalTitle').textContent=l.title;
  document.getElementById('modalFrom').textContent='From '+l.from;
  const content=document.getElementById('modalContent');content.innerHTML='';
@@ -121,9 +165,16 @@ function openLetter(i){
    l.images.forEach(src=>{const img=document.createElement('img');img.className='image-letter';img.src=src;img.alt='Original submitted letter from '+l.from;content.appendChild(img);});
  }
  document.getElementById('nextBtn').textContent=i===letters.length-1?'Back to envelopes':'Next letter →';
- modal.classList.add('show');document.body.style.overflow='hidden';
+ modal.classList.remove('paper-visible','opening');
+ modal.classList.add('show');
+ document.body.style.overflow='hidden';
+ requestAnimationFrame(()=>requestAnimationFrame(()=>modal.classList.add('opening')));
+ openingTimer=setTimeout(()=>{
+   modal.classList.add('paper-visible');
+   requestAnimationFrame(()=>requestAnimationFrame(()=>paper.classList.add('revealed')));
+ },1550);
 }
-function close(){modal.classList.remove('show');document.body.style.overflow='';}
+function close(){if(openingTimer)clearTimeout(openingTimer);modal.classList.remove('show','opening','paper-visible');document.querySelector('.paper').classList.remove('revealed');document.body.style.overflow='';}
 document.getElementById('closeBtn').addEventListener('click',close);
 document.getElementById('nextBtn').addEventListener('click',()=>{if(current<letters.length-1)openLetter(current+1);else close();});
 modal.addEventListener('click',e=>{if(e.target===modal)close();});

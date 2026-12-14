@@ -160,6 +160,13 @@ body:not(.home-active) main{opacity:1;visibility:visible;transform:none}
 @media(max-width:600px){.home-screen{background-position:center center}.home-screen:before{inset:9px}.home-content{padding:28px 12px}.home-title{font-size:clamp(54px,15vw,78px)}.home-copy{font-size:20px}.home-open{min-width:205px;padding:14px 18px}}
 @media(prefers-reduced-motion:reduce){.home-screen,main,.home-open{transition-duration:.01ms!important}}
 
+
+/* Vintage QR presentation to match the welcome page and stationery */
+#qrCode{width:214px;height:214px;padding:13px;background:#f4e8d1;border:1px solid #c8a66e;border-radius:3px;box-shadow:0 0 0 5px #2b1714,0 0 0 6px #b58d5c,0 8px 22px #0009}
+#qrCode canvas,#qrCode img{max-width:186px;max-height:186px;image-rendering:pixelated}
+.qr-copy span{color:#ddc8a8}
+.qr-copy button{font-family:'IM Fell English',Georgia,serif;border-radius:2px;border:1px solid #c8a66e;background:linear-gradient(145deg,#743747,#431b27);letter-spacing:.1em}
+
 </style>
 </head>
 <body class="home-active">
@@ -270,7 +277,7 @@ function buildQr(){
     return;
   }
   qrTarget.innerHTML='';
-  new QRCode(qrTarget,{text:location.href,width:174,height:174,colorDark:'#35151f',colorLight:'#ffffff',correctLevel:QRCode.CorrectLevel.H});
+  new QRCode(qrTarget,{text:location.href,width:174,height:174,colorDark:'#4a1d2a',colorLight:'#f4e8d1',correctLevel:QRCode.CorrectLevel.H});
   qrStatus.textContent='This QR code opens the live birthday-letter website.';
   downloadQr.disabled=false;
 }
